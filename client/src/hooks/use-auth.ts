@@ -1,3 +1,1 @@
-import { useAuth as useAuthContext } from '@/contexts/auth-context';
-
-export const useAuth = useAuthContext;
+export { useAuth } from '@/contexts/auth-context';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,6 +48,9 @@ export function LoginModal({ isOpen, onClose, userType }: LoginModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
+        <DialogTitle className="sr-only">
+          {isStudent ? 'Login do Aluno' : 'Login do Professor'}
+        </DialogTitle>
         <div className="flex justify-between items-center mb-6">
           <div className="text-center flex-1">
             {isStudent ? (
