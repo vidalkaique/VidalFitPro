@@ -1,0 +1,139 @@
+ja tenho o banco de dados criado, preciso de um app com o frontend ligado ao banco de dados com todas as funcionalidades do banco de dados, a pagina de quando abrir o app vai ser uma tela de login, com dois botoes, sou aluno e sou professor, porque vai ter dois dashboard diferentes, um para aluno e um para professor(admin), esse é o banco de dados, o app é inspirado no MFITpersonal
+
+DBML: Project "MFITpersonal Application" { Note: "Database schema for a fitness application similar to MFITpersonal, managing users, workout plans, exercises, progress tracking, and more." }
+
+Enum user_role { student personal_trainer }
+
+Enum registration_status { pending active rejected }
+
+Enum appointment_status { scheduled completed cancelled }
+
+Enum goal_type { weight_loss muscle_gain endurance strength flexibility other }
+
+Enum goal_status { pending in_progress completed failed }
+
+Enum challenge_status { enrolled completed failed }
+
+Enum question_type { text number multiple_choice date boolean }
+
+Enum invoice_status { pending paid overdue cancelled }
+
+Enum subscription_status { active cancelled expired pending }
+
+Enum notification_type { workout_reminder message invoice_due appointment_reminder goal_update challenge_update new_plan form_assigned other }
+
+Table users { id integer [pk, increment] username varchar(255) [not null, unique] email varchar(255) [not null, unique] password_hash varchar(255) [not null] role user_role [not null] registration_status registration_status [not null] trainer_id integer [null, ref: > users.id] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Manages student and personal trainer accounts, including registration status and trainer association for students." }
+
+Table exercises { id integer [pk, increment] name varchar(255) [not null, unique] description text video_url varchar(255) image_url varchar(255) created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Detailed library of exercises." }
+
+Table workout_templates { id integer [pk, increment] name varchar(255) [not null] description text trainer_id integer [not null, ref: > users.id] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Reusable workout models created by personal trainers." }
+
+Table workout_template_exercises { id integer [pk, increment] workout_template_id integer [not null, ref: > workout_templates.id] exercise_id integer [not null, ref: > exercises.id] sets integer reps integer weight varchar(50) // Can be 'bodyweight', '10kg', '5-10kg' duration varchar(50) // e.g., '30s', '1min' order integer [not null] rest_time varchar(50) // e.g., '60s', '90s' cadence varchar(50) // e.g., '2-0-2-0' rpe integer // Rate of Perceived Exertion (1-10) created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (workout_template_id, exercise_id) [unique] } Note: "Exercises included in reusable workout templates." }
+
+Table workout_plans { id integer [pk, increment] name varchar(255) [not null] description text trainer_id integer [not null, ref: > users.id] student_id integer [not null, ref: > users.id] workout_template_id integer [ref: > workout_templates.id] // Optional reference to a template start_date date [not null] end_date date created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Personalized workout plans assigned to students." }
+
+Table workout_plan_exercises { id integer [pk, increment] workout_plan_id integer [not null, ref: > workout_plans.id] exercise_id integer [not null, ref: > exercises.id] sets integer reps integer weight varchar(50) // Can be 'bodyweight', '10kg', '5-10kg' duration varchar(50) // e.g., '30s', '1min' order integer [not null] rest_time varchar(50) // e.g., '60s', '90s' cadence varchar(50) // e.g., '2-0-2-0' rpe integer // Rate of Perceived Exertion (1-10) created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (workout_plan_id, exercise_id) [unique] } Note: "Details of exercises within specific workout plans." }
+
+Table workout_sessions { id integer [pk, increment] student_id integer [not null, ref: > users.id] trainer_id integer [ref: > users.id] // Trainer who assigned the plan or supervised session_date date [not null] notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (student_id, session_date) [unique] } Note: "Groups exercise logs into daily training sessions." }
+
+Table exercise_logs { id integer [pk, increment] workout_session_id integer [not null, ref: > workout_sessions.id] exercise_id integer [not null, ref: > exercises.id] sets_completed integer reps_completed integer weight_used decimal(10,2) duration_completed integer // in seconds log_date timestamp [not null] notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Records what students performed during a workout session." }
+
+Table progress_trackings { id integer [pk, increment] student_id integer [not null, ref: > users.id] tracking_date date [not null] weight decimal(5,2) height decimal(5,2) body_fat_percentage decimal(4,2) neck decimal(5,2) shoulders decimal(5,2) chest decimal(5,2) waist decimal(5,2) hips decimal(5,2) thigh decimal(5,2) calf decimal(5,2) notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (student_id, tracking_date) [unique] } Note: "Monitors student measurements and progress." }
+
+Table progress_photos { id integer [pk, increment] progress_tracking_id integer [not null, ref: > progress_trackings.id] photo_url varchar(255) [not null] photo_date timestamp [not null] notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Allows recording multiple progress photos for each tracking entry." }
+
+Table appointments { id integer [pk, increment] student_id integer [not null, ref: > users.id] trainer_id integer [not null, ref: > users.id] appointment_date date [not null] start_time time [not null] end_time time status appointment_status [not null, default: 'scheduled'] notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Manages training session schedules." }
+
+Table messages { id integer [pk, increment] sender_id integer [not null, ref: > users.id] receiver_id integer [not null, ref: > users.id] message_text text [not null] sent_at timestamp [not null, default: now()] read_at timestamp created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Facilitates communication between students and personal trainers." }
+
+Table assessments { id integer [pk, increment] student_id integer [not null, ref: > users.id] trainer_id integer [not null, ref: > users.id] assessment_date date [not null] notes text recommendations text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Records evaluations and recommendations for students." }
+
+Table goals { id integer [pk, increment] student_id integer [not null, ref: > users.id] trainer_id integer [ref: > users.id] // Optional: trainer can set goals goal_type goal_type [not null] description text target_value varchar(100) // e.g., '10kg', '50kg bench press', 'run 5k' current_value varchar(100) start_date date [not null] end_date date status goal_status [not null, default: 'pending'] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Allows students and trainers to define and track goals." }
+
+Table challenges { id integer [pk, increment] name varchar(255) [not null] description text start_date date [not null] end_date date [not null] trainer_id integer [not null, ref: > users.id] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Creates and manages challenges to encourage student engagement." }
+
+Table student_challenges { id integer [pk, increment] student_id integer [not null, ref: > users.id] challenge_id integer [not null, ref: > challenges.id] enrollment_date timestamp [not null, default: now()] completion_date timestamp status challenge_status [not null, default: 'enrolled'] notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (student_id, challenge_id) [unique] } Note: "Links students to specific challenges." }
+
+Table personal_records { id integer [pk, increment] student_id integer [not null, ref: > users.id] exercise_id integer [not null, ref: > exercises.id] record_value decimal(10,2) [not null] // e.g., weight lifted, time, distance record_date date [not null] notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (student_id, exercise_id) // Student can have multiple PRs for the same exercise over time } Note: "Allows students to record and track their best performances in exercises." }
+
+Table forms { id integer [pk, increment] name varchar(255) [not null] description text trainer_id integer [not null, ref: > users.id] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Allows personal trainers to create custom assessment forms." }
+
+Table form_questions { id integer [pk, increment] form_id integer [not null, ref: > forms.id] question_text text [not null] question_type question_type [not null] options text // JSON or comma-separated for multiple_choice order integer [not null] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Defines questions for assessment forms." }
+
+Table student_form_answers { id integer [pk, increment] student_id integer [not null, ref: > users.id] form_question_id integer [not null, ref: > form_questions.id] answer_text text // For text, multiple_choice, date, boolean answer_value decimal(10,2) // For number type answered_at timestamp [not null, default: now()] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (student_id, form_question_id) [unique] } Note: "Records student responses to assessment forms." }
+
+Table invoices { id integer [pk, increment] invoice_number varchar(100) [not null, unique] student_id integer [not null, ref: > users.id] trainer_id integer [not null, ref: > users.id] amount decimal(10,2) [not null] issue_date date [not null] due_date date [not null] status invoice_status [not null, default: 'pending'] payment_date timestamp notes text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Manages invoices issued by personal trainers to students." }
+
+Table plans { id integer [pk, increment] name varchar(255) [not null, unique] description text price decimal(10,2) [not null] duration_months integer [not null] // Duration in months created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Defines available subscription plans for students." }
+
+Table student_subscriptions { id integer [pk, increment] student_id integer [not null, ref: > users.id] plan_id integer [not null, ref: > plans.id] start_date date [not null] end_date date [not null] status subscription_status [not null, default: 'pending'] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+indexes { (student_id, plan_id, start_date) [unique] // A student can subscribe to the same plan multiple times, but not starting on the exact same date } Note: "Records which student is subscribed to which plan, including subscription status and dates." }
+
+Table notifications { id integer [pk, increment] user_id integer [not null, ref: > users.id] notification_type notification_type [not null] message_content text [not null] is_read boolean [not null, default: false] created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Stores notifications for users, including type, content, and read status." }
+
+Table workout_feedback { id integer [pk, increment] student_id integer [not null, ref: > users.id] workout_session_id integer [null, ref: > workout_sessions.id] exercise_log_id integer [null, ref: > exercise_logs.id] rating integer [not null] // Rating from 1 to 5 stars comments text created_at timestamp [default: now()] updated_at timestamp [default: now()]
+
+Note: "Allows students to provide feedback and ratings for workout sessions or specific exercises." }
+
+Funcionalidades: Gerenciamento de Usuários e Cadastro de Alunos:
+
+A tabela users é a base para gerenciar tanto os alunos quanto os personal trainers. Cada usuário tem um username, email, password_hash (para segurança da senha) e uma role (papel), que pode ser student (aluno) ou personal_trainer. Para o cadastro de alunos, foi adicionado o campo registration_status na tabela users. Este campo pode ter os seguintes estados: pending: O aluno se auto-cadastrou e aguarda a aceitação do personal trainer. active: O aluno foi aceito pelo personal trainer ou foi cadastrado diretamente por ele. rejected: O cadastro do aluno foi rejeitado pelo personal trainer. O campo trainer_id na tabela users permite associar um aluno ao seu personal trainer, mesmo que o status de registro ainda esteja pendente. Gerenciamento de Assinaturas/Planos de Membros:
+
+Tabela plans: Esta tabela é usada para definir os diferentes planos de assinatura que você pode oferecer. Cada plano inclui: name: O nome do plano (ex: "Plano Básico", "Plano Premium"). description: Uma descrição detalhada do que o plano oferece. price: O custo do plano. duration_months: A duração do plano em meses. Tabela student_subscriptions: Esta tabela registra qual aluno está inscrito em qual plano. Ela inclui: student_id: O ID do aluno que assinou o plano. plan_id: O ID do plano ao qual o aluno está inscrito. start_date: A data de início da assinatura. end_date: A data de término da assinatura. status: O status atual da assinatura (ex: active, cancelled, expired, pending). Sistema de Notificações:
+
+Tabela notifications: Esta tabela é responsável por armazenar todas as notificações que serão enviadas aos usuários. Ela contém: user_id: O ID do usuário que deve receber a notificação. notification_type: O tipo de notificação (ex: workout_reminder para lembretes de treino, message para novas mensagens, invoice_due para faturas a vencer, appointment_reminder para lembretes de agendamento, goal_update para atualizações de metas, challenge_update para atualizações de desafios, new_plan para novos planos atribuídos, form_assigned para formulários atribuídos, ou other para outros tipos). message_content: O texto da mensagem da notificação. is_read: Um indicador booleano que mostra se a notificação já foi lida pelo usuário. Feedback e Avaliações de Treinos/Exercícios:
+
+Tabela workout_feedback: Esta tabela permite que os alunos forneçam feedback e avaliações sobre suas experiências de treino. Ela inclui: student_id: O ID do aluno que está fornecendo o feedback. workout_session_id: Opcional, o ID da sessão de treino à qual o feedback se refere. exercise_log_id: Opcional, o ID do registro de exercício específico ao qual o feedback se refere. Isso permite feedback mais granular. rating: Uma nota, geralmente de 1 a 5 estrelas, para a sessão ou exercício. comments: Um campo de texto para o aluno escrever comentários detalhados.
+
+Para o Dashboard do Aluno, você poderia extrair informações das seguintes tabelas:
+
+users: Para exibir informações básicas do aluno, como nome e status de registro. workout_plans: Para mostrar os planos de treino atuais e futuros atribuídos ao aluno. workout_sessions e exercise_logs: Para exibir o histórico de treinos realizados, exercícios completados, pesos usados e durações. progress_trackings e progress_photos: Para visualizar o progresso do aluno ao longo do tempo, incluindo medidas corporais e fotos de evolução. goals: Para acompanhar o status das metas definidas pelo aluno ou para ele. personal_records: Para exibir os melhores desempenhos do aluno em exercícios específicos. student_challenges: Para mostrar os desafios em que o aluno está participando e seu progresso neles. notifications: Para exibir as notificações pendentes ou lidas do aluno. student_subscriptions: Para mostrar os detalhes da assinatura atual do aluno. workout_feedback: Para permitir que o aluno veja o feedback que ele deu ou para dar novo feedback. Para o Dashboard do Personal Trainer, você poderia extrair informações das seguintes tabelas:
+
+users: Para gerenciar a lista de alunos, seus status de registro e informações de contato. workout_templates: Para acessar e gerenciar os modelos de treino criados. workout_plans: Para visualizar e criar planos de treino para seus alunos. workout_sessions e exercise_logs: Para monitorar o desempenho dos alunos nos treinos e ver os logs de exercícios. progress_trackings: Para acompanhar o progresso de todos os seus alunos. appointments: Para gerenciar a agenda de consultas com os alunos. messages: Para visualizar e responder às mensagens dos alunos. assessments: Para registrar e revisar avaliações dos alunos. goals: Para definir e acompanhar as metas dos alunos. challenges: Para criar e gerenciar desafios para os alunos. forms e student_form_answers: Para criar e revisar formulários de avaliação preenchidos pelos alunos. invoices: Para gerenciar as faturas dos alunos. student_subscriptions: Para acompanhar as assinaturas dos alunos. notifications: Para gerenciar notificações relevantes para o treinador (ex: novos cadastros de alunos, feedback de treinos). workout_feedback: Para revisar o feedback que os alunos deram sobre os treinos e exercícios.
