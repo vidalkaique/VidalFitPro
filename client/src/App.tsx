@@ -1,3 +1,4 @@
+import React from "react";
 import { Switch, Route } from "wouter";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
@@ -21,19 +22,38 @@ function AppRouter() {
     );
   }
 
-  if (!user) {
-    return <Landing />;
-  }
-
-  if (isStudent) {
-    return <StudentDashboard />;
-  }
-
-  if (isTrainer) {
-    return <AdminDashboard />;
-  }
-
-  return <NotFound />;
+  return (
+    <Switch>
+      <Route path="/">
+        {!user ? <Landing /> : isStudent ? <StudentDashboard /> : <AdminDashboard />}
+      </Route>
+      <Route path="/register/student">
+        {() => {
+          const RegisterStudent = React.lazy(() => import('./pages/register-student'));
+          return (
+            <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            </div>}>
+              <RegisterStudent />
+            </React.Suspense>
+          );
+        }}
+      </Route>
+      <Route path="/register/trainer">
+        {() => {
+          const RegisterTrainer = React.lazy(() => import('./pages/register-trainer'));
+          return (
+            <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            </div>}>
+              <RegisterTrainer />
+            </React.Suspense>
+          );
+        }}
+      </Route>
+      <Route component={NotFound} />
+    </Switch>
+  );
 }
 
 function App() {

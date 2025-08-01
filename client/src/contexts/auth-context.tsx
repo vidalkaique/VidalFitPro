@@ -5,6 +5,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  register: (userData: { username: string; email: string; password: string; role: 'student' | 'personal_trainer' }) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   isStudent: boolean;
   isTrainer: boolean;
@@ -51,6 +52,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  const register = async (userData: { username: string; email: string; password: string; role: 'student' | 'personal_trainer' }) => {
+    setIsLoading(true);
+    try {
+      const { registerUser } = await import('@/lib/supabase');
+      const { user: newUser, error } = await registerUser(userData);
+      
+      if (error) {
+        setIsLoading(false);
+        return { success: false, error };
+      }
+
+      setUser(newUser);
+      localStorage.setItem('mfit_user', JSON.stringify(newUser));
+      setIsLoading(false);
+      return { success: true };
+    } catch (error) {
+      setIsLoading(false);
+      return { success: false, error: 'Registration failed' };
+    }
+  };
+
   const logout = () => {
     setUser(null);
     localStorage.removeItem('mfit_user');
@@ -64,6 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       isLoading,
       login,
+      register,
       logout,
       isStudent,
       isTrainer
