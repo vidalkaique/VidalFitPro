@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MFITpersonal - Documentação Técnica</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px;
+            background: white;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #2563eb;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #2563eb;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2em;
+            font-style: italic;
+        }
+        
+        h2 {
+            color: #059669;
+            border-bottom: 2px solid #059669;
+            padding-bottom: 8px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+        
+        h3 {
+            color: #7c3aed;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        
+        h4 {
+            color: #dc2626;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .toc {
+            background: #f8fafc;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 30px 0;
+        }
+        
+        .toc h3 {
+            margin-top: 0;
+            color: #374151;
+            border-bottom: 1px solid #d1d5db;
+            padding-bottom: 10px;
+        }
+        
+        .toc ul {
+            margin-bottom: 0;
+        }
+        
+        .toc a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+        
+        .highlight {
+            background: #fef3c7;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #f59e0b;
+            margin: 20px 0;
+        }
+        
+        .highlight strong {
+            color: #92400e;
+        }
+        
+        code {
+            background: #f3f4f6;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Courier New', Courier, monospace;
+            font-size: 0.9em;
+            color: #1f2937;
+        }
+        
+        pre {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 20px 0;
+            border-left: 5px solid #2563eb;
+        }
+        
+        pre code {
+            background: none;
+            padding: 0;
+            color: #f9fafb;
+            font-size: 0.9em;
+        }
+        
+        .file-structure {
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Monaco', 'Courier New', Courier, monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        
+        .connection-flow {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+        }
+        
+        .connection-flow h3 {
+            color: white;
+            margin-top: 0;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+            padding-bottom: 10px;
+        }
+        
+        .step {
+            background: white;
+            color: #333;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 5px solid #2563eb;
+        }
+        
+        .step h4 {
+            color: #2563eb;
+            margin-top: 0;
+        }
+        
+        .credentials {
+            background: #fef2f2;
+            border: 2px solid #fecaca;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .credentials h4 {
+            color: #dc2626;
+            margin-top: 0;
+        }
+        
+        .command {
+            background: #374151;
+            color: #f9fafb;
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Courier New', Courier, monospace;
+            margin: 10px 0;
+            border-left: 4px solid #10b981;
+        }
+        
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 12px 16px;
+            text-align: left;
+        }
+        
+        th {
+            background: #f3f4f6;
+            font-weight: bold;
+            color: #374151;
+        }
+        
+        .page-break {
+            page-break-before: always;
+        }
+        
+        @media print {
+            body { 
+                font-size: 11px; 
+                padding: 15px;
+            }
+            h1 { font-size: 20px; }
+            h2 { font-size: 16px; }
+            h3 { font-size: 14px; }
+            .highlight, .connection-flow, .step { 
+                background: #f8f9fa !important; 
+                color: #333 !important;
+            }
+            pre { 
+                background: #f8f9fa !important; 
+                color: #333 !important; 
+                border: 1px solid #dee2e6 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>MFITpersonal</h1>
+    <div class="subtitle">Documentação Técnica Completa</div>
+    <p><strong>Aplicação de Gestão Fitness com Dashboard Administrativo</strong></p>
+    <p>React + TypeScript + Express.js + PostgreSQL (Supabase)</p>
+</div>
+
+<div class="toc">
+    <h3>📋 Índice</h3>
+    <ul>
+        <li><a href="#overview">1. Visão Geral do Projeto</a></li>
+        <li><a href="#architecture">2. Arquitetura e Tecnologias</a></li>
+        <li><a href="#structure">3. Estrutura do Projeto</a></li>
+        <li><a href="#database">4. Schema do Banco de Dados</a></li>
+        <li><a href="#connection">5. Conexão Frontend ↔ Banco</a></li>
+        <li><a href="#supabase">6. Como Conectar ao Supabase</a></li>
+        <li><a href="#authentication">7. Sistema de Autenticação</a></li>
+        <li><a href="#dashboards">8. Estrutura dos Dashboards</a></li>
+        <li><a href="#commands">9. Comandos e Deploy</a></li>
+        <li><a href="#troubleshooting">10. Resolução de Problemas</a></li>
+    </ul>
+</div>
+
+<h2 id="overview">1. Visão Geral do Projeto</h2>
+
+<p>O <strong>MFITpersonal</strong> é uma aplicação completa de gestão fitness que conecta personal trainers e alunos através de dashboards específicos para cada tipo de usuário. A aplicação oferece funcionalidades avançadas de gerenciamento, analytics, comunicação e controle financeiro.</p>
+
+<div class="highlight">
+    <strong>Objetivo Principal:</strong> Criar uma plataforma digital completa para personal trainers gerenciarem seus negócios e alunos acompanharem seu progresso fitness.
+</div>
+
+<h3>Funcionalidades Principais</h3>
+<ul>
+    <li><strong>Para Personal Trainers:</strong> Dashboard administrativo com analytics, gestão de alunos, criação de treinos, sistema financeiro</li>
+    <li><strong>Para Alunos:</strong> Acompanhamento de treinos, visualização de progresso, comunicação com trainer</li>
+    <li><strong>Sistema de Autenticação:</strong> Login e registro diferenciado por roles</li>
+    <li><strong>Banco de Dados:</strong> PostgreSQL com Supabase para storage e real-time features</li>
+</ul>
+
+<h2 id="architecture">2. Arquitetura e Tecnologias</h2>
+
+<table>
+    <tr>
+        <th>Camada</th>
+        <th>Tecnologia</th>
+        <th>Função</th>
+    </tr>
+    <tr>
+        <td><strong>Frontend</strong></td>
+        <td>React 18 + TypeScript + Vite</td>
+        <td>Interface de usuário responsiva</td>
+    </tr>
+    <tr>
+        <td><strong>Styling</strong></td>
+        <td>Tailwind CSS + Shadcn UI</td>
+        <td>Design system e componentes</td>
+    </tr>
+    <tr>
+        <td><strong>Roteamento</strong></td>
+        <td>Wouter</td>
+        <td>Navegação client-side</td>
+    </tr>
+    <tr>
+        <td><strong>Estado</strong></td>
+        <td>React Query + Context API</td>
+        <td>Gerenciamento de estado global</td>
+    </tr>
+    <tr>
+        <td><strong>Backend</strong></td>
+        <td>Express.js + TypeScript</td>
+        <td>API REST e servidor</td>
+    </tr>
+    <tr>
+        <td><strong>Banco de Dados</strong></td>
+        <td>PostgreSQL (Supabase/Neon)</td>
+        <td>Persistência de dados</td>
+    </tr>
+    <tr>
+        <td><strong>ORM</strong></td>
+        <td>Drizzle ORM</td>
+        <td>Queries type-safe</td>
+    </tr>
+</table>
+
+<h2 id="structure">3. Estrutura do Projeto</h2>
+
+<div class="file-structure">
+├── client/                          # Frontend React
+│   ├── src/
+│   │   ├── components/              # Componentes reutilizáveis
+│   │   │   ├── ui/                  # Componentes base (Shadcn)
+│   │   │   └── auth/                # Componentes de autenticação
+│   │   ├── contexts/                # Contextos React
+│   │   │   └── auth-context.tsx     # Contexto de autenticação
+│   │   ├── hooks/                   # Hooks customizados
+│   │   ├── lib/                     # Utilitários e configurações
+│   │   │   ├── supabase.ts          # ⭐ Conexão com banco
+│   │   │   ├── queryClient.ts       # Config React Query
+│   │   │   └── utils.ts             # Utilitários gerais
+│   │   ├── pages/                   # Páginas da aplicação
+│   │   │   ├── landing.tsx          # Página inicial
+│   │   │   ├── admin-dashboard.tsx  # Dashboard professor
+│   │   │   ├── student-dashboard.tsx # Dashboard aluno
+│   │   │   ├── register-student.tsx # Cadastro aluno
+│   │   │   └── register-trainer.tsx # Cadastro professor
+│   │   ├── App.tsx                  # Componente raiz com rotas
+│   │   └── main.tsx                 # Entry point
+├── server/                          # Backend Express
+│   ├── index.ts                     # Servidor principal
+│   ├── routes.ts                    # Rotas da API
+│   ├── storage.ts                   # Interface de storage
+│   └── vite.ts                      # Integração com Vite
+├── shared/                          # Código compartilhado
+│   └── schema.ts                    # ⭐ Schema do banco (Drizzle)
+├── package.json                     # Dependências
+├── drizzle.config.ts               # ⭐ Configuração Drizzle
+└── vite.config.ts                  # Configuração Vite
+</div>
+
+<p><strong>Arquivos Essenciais Marcados com ⭐</strong></p>
+
+<h2 id="database">4. Schema do Banco de Dados</h2>
+
+<h3>Tabela Principal: Users</h3>
+<pre><code>export const users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  username: varchar('username', { length: 50 }).notNull().unique(),
+  email: varchar('email', { length: 100 }).notNull().unique(),
+  passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+  role: roleEnum('role').notNull(), // 'student' | 'personal_trainer'
+  registrationStatus: registrationStatusEnum('registration_status').default('pending'),
+  trainerId: integer('trainer_id').references(() => users.id),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow()
+});
+</code></pre>
+
+<h3>Outras Tabelas Importantes</h3>
+<ul>
+    <li><strong>exercises:</strong> Biblioteca de exercícios com vídeos e instruções</li>
+    <li><strong>workout_plans:</strong> Planos de treino criados pelos trainers</li>
+    <li><strong>workout_sessions:</strong> Sessões de treino executadas pelos alunos</li>
+    <li><strong>progress_records:</strong> Registros de progresso e medidas</li>
+    <li><strong>appointments:</strong> Agendamentos entre trainers e alunos</li>
+    <li><strong>messages:</strong> Sistema de mensagens interno</li>
+    <li><strong>invoices:</strong> Sistema financeiro e faturas</li>
+</ul>
+
+<h3>Relacionamentos Principais</h3>
+<ul>
+    <li>Students são vinculados a um Personal Trainer (trainerId)</li>
+    <li>Workout Plans são criados por Trainers para Students específicos</li>
+    <li>Progress Records rastreiam a evolução de cada Student</li>
+    <li>Appointments conectam Trainers e Students com data/hora</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2 id="connection">5. Conexão Frontend ↔ Banco de Dados</h2>
+
+<div class="connection-flow">
+    <h3>🔗 Fluxo de Conexão</h3>
+    
+    <div class="step">
+        <h4>1. Configuração da Conexão (client/src/lib/supabase.ts)</h4>
+        <pre><code>import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-http';
+import * as schema from '@shared/schema';
+
+// Variável de ambiente para conexão
+const DATABASE_URL = import.meta.env.VITE_DATABASE_URL;
+
+// Conexão usando Neon (compatível com Supabase)
+const sql = neon(DATABASE_URL);
+export const db = drizzle(sql, { schema });</code></pre>
+    </div>
+    
+    <div class="step">
+        <h4>2. Funções de Autenticação</h4>
+        <pre><code>// Login de usuário
+export async function loginUser(email: string, password: string) {
+  const users = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, email))
+    .limit(1);
+  
+  // Validação de senha
+  if (user.passwordHash === password) {
+    return { user: { ...user, passwordHash: undefined } };
+  }
+}</code></pre>
+    </div>
+    
+    <div class="step">
+        <h4>3. Context de Autenticação</h4>
+        <pre><code>export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  
+  const login = async (email, password) => {
+    const { user, error } = await loginUser(email, password);
+    if (user) {
+      setUser(user);
+      localStorage.setItem('mfit_user', JSON.stringify(user));
+    }
+    return { success: !error, error };
+  };
+}</code></pre>
+    </div>
+</div>
+
+<h2 id="supabase">6. Como Conectar ao Supabase</h2>
+
+<div class="credentials">
+    <h4>⚠️ IMPORTANTE: Configuração do Banco</h4>
+    <p>Esta é a parte mais crítica para fazer a aplicação funcionar com seus dados reais.</p>
+</div>
+
+<h3>Passo 1: Criar Projeto no Supabase</h3>
+<ol>
+    <li>Acesse <strong>supabase.com</strong> e crie uma conta</li>
+    <li>Clique em <strong>"New Project"</strong></li>
+    <li>Configure:
+        <ul>
+            <li><strong>Name:</strong> MFITpersonal</li>
+            <li><strong>Database Password:</strong> [escolha uma senha forte e anote]</li>
+            <li><strong>Region:</strong> [escolha a mais próxima da sua localização]</li>
+        </ul>
+    </li>
+    <li>Aguarde a criação do projeto (2-3 minutos)</li>
+</ol>
+
+<h3>Passo 2: Obter Connection String</h3>
+<ol>
+    <li>No dashboard do Supabase, vá em <strong>Settings → Database</strong></li>
+    <li>Na seção <strong>"Connection string"</strong>, copie a <strong>URI</strong></li>
+    <li>Substitua <code>[YOUR-PASSWORD]</code> pela senha que você criou</li>
+</ol>
+
+<div class="command">
+Exemplo de Connection String:
+postgresql://postgres:SUA_SENHA_AQUI@db.exemplo.supabase.co:5432/postgres
+</div>
+
+<h3>Passo 3: Configurar Variáveis de Ambiente</h3>
+<p>Crie um arquivo <code>.env</code> na raiz do projeto:</p>
+
+<pre><code># Banco de dados Supabase
+DATABASE_URL="postgresql://postgres:[SUA-SENHA]@db.exemplo.supabase.co:5432/postgres"
+VITE_DATABASE_URL="postgresql://postgres:[SUA-SENHA]@db.exemplo.supabase.co:5432/postgres"
+
+# Configurações do ambiente
+NODE_ENV=development
+</code></pre>
+
+<div class="highlight">
+    <strong>ATENÇÃO:</strong> Substitua <code>[SUA-SENHA]</code> pela senha real do seu banco Supabase. As duas variáveis (DATABASE_URL e VITE_DATABASE_URL) devem ter o mesmo valor.
+</div>
+
+<h3>Passo 4: Executar Migrações</h3>
+
+<div class="command">npm install</div>
+<div class="command">npm run db:push</div>
+
+<p>Isso criará todas as tabelas no seu banco Supabase baseadas no schema definido em <code>shared/schema.ts</code>.</p>
+
+<h3>Passo 5: Inserir Dados de Teste</h3>
+<p>No SQL Editor do Supabase, execute:</p>
+
+<pre><code>-- Inserir usuários de teste
+INSERT INTO users (username, email, password_hash, role, registration_status, trainer_id) VALUES
+('maria_trainer', 'maria@mfit.com', '123456', 'personal_trainer', 'active', NULL),
+('joao_student', 'joao@email.com', '123456', 'student', 'active', 1);
+
+-- Verificar inserção
+SELECT id, username, email, role FROM users;
+</code></pre>
+
+<h2 id="authentication">7. Sistema de Autenticação</h2>
+
+<h3>Fluxo de Login</h3>
+<ol>
+    <li><strong>Landing Page:</strong> Usuário escolhe "Sou Aluno" ou "Sou Professor"</li>
+    <li><strong>Modal de Login:</strong> Formulário específico para o tipo escolhido</li>
+    <li><strong>Validação:</strong> Sistema busca usuário no banco via Drizzle ORM</li>
+    <li><strong>Sessão:</strong> Dados salvos no Context e localStorage</li>
+    <li><strong>Redirecionamento:</strong> Dashboard apropriado baseado no role</li>
+</ol>
+
+<h3>Fluxo de Registro</h3>
+<ol>
+    <li><strong>Páginas Dedicadas:</strong> <code>/register/student</code> e <code>/register/trainer</code></li>
+    <li><strong>Validação:</strong> Email único, senha com critérios mínimos</li>
+    <li><strong>Inserção:</strong> Novo usuário criado no banco</li>
+    <li><strong>Login Automático:</strong> Usuário logado automaticamente após registro</li>
+</ol>
+
+<div class="credentials">
+    <h4>👤 Contas de Teste Disponíveis</h4>
+    <p><strong>Personal Trainer:</strong> maria@mfit.com / 123456</p>
+    <p><strong>Aluno:</strong> joao@email.com / 123456</p>
+</div>
+
+<h2 id="dashboards">8. Estrutura dos Dashboards</h2>
+
+<h3>Admin Dashboard (Personal Trainers)</h3>
+<ul>
+    <li><strong>Overview:</strong> Métricas gerais, novos alunos, próximos agendamentos</li>
+    <li><strong>Students:</strong> Lista completa de alunos, status dos treinos, progresso individual</li>
+    <li><strong>Workouts:</strong> Criação e gestão de planos de treino personalizados</li>
+    <li><strong>Analytics:</strong> Gráficos de performance, engajamento, estatísticas de uso</li>
+    <li><strong>Financial:</strong> Faturas, pagamentos, relatórios financeiros, receitas</li>
+    <li><strong>Communication:</strong> Central de mensagens, notificações, alerts</li>
+</ul>
+
+<h3>Student Dashboard (Alunos)</h3>
+<ul>
+    <li><strong>My Workouts:</strong> Treinos atuais, histórico de exercícios</li>
+    <li><strong>Progress:</strong> Gráficos de evolução, medidas corporais, conquistas</li>
+    <li><strong>Schedule:</strong> Agendamentos com personal trainer</li>
+    <li><strong>Messages:</strong> Chat direto com o personal trainer</li>
+</ul>
+
+<h2 id="commands">9. Comandos e Deploy</h2>
+
+<h3>Desenvolvimento</h3>
+<div class="command">npm run dev</div>
+<p>Inicia servidor de desenvolvimento (frontend + backend)</p>
+
+<h3>Banco de Dados</h3>
+<div class="command">npm run db:push</div>
+<p>Aplica schema ao banco de dados</p>
+
+<div class="command">npm run db:studio</div>
+<p>Interface visual do banco (Drizzle Studio)</p>
+
+<h3>Build e Produção</h3>
+<div class="command">npm run build</div>
+<p>Build para produção</p>
+
+<div class="command">npm start</div>
+<p>Inicia servidor de produção</p>
+
+<h2 id="troubleshooting">10. Resolução de Problemas</h2>
+
+<h3>❌ Erro: "DATABASE_URL is required"</h3>
+<p><strong>Solução:</strong> Verificar se o arquivo <code>.env</code> existe e contém a DATABASE_URL correta do Supabase.</p>
+
+<h3>❌ Erro: "relation 'users' does not exist"</h3>
+<p><strong>Solução:</strong> Executar <code>npm run db:push</code> para criar as tabelas no banco.</p>
+
+<h3>❌ Erro: "Invalid credentials" no login</h3>
+<p><strong>Solução:</strong> Verificar se existem usuários de teste no banco ou criar novos usuários.</p>
+
+<h3>❌ Erro: Timeout na conexão</h3>
+<p><strong>Solução:</strong> Verificar se a CONNECTION STRING do Supabase está correta e se o projeto está ativo.</p>
+
+<h3>❌ Erro: Rotas não funcionam</h3>
+<p><strong>Solução:</strong> Verificar se todas as variáveis de ambiente estão configuradas corretamente.</p>
+
+<div class="highlight">
+    <strong>Dica Pro:</strong> Use sempre o console do navegador (F12) para verificar erros de JavaScript e network requests falhando.
+</div>
+
+<h2>🎯 Próximos Passos</h2>
+
+<ol>
+    <li><strong>Segurança:</strong> Implementar hash de senhas com bcrypt</li>
+    <li><strong>Validação:</strong> Adicionar validação robusta com Zod</li>
+    <li><strong>Features:</strong> Implementar funcionalidades avançadas dos dashboards</li>
+    <li><strong>Deploy:</strong> Configurar para produção (Vercel/Netlify + Supabase)</li>
+    <li><strong>Tests:</strong> Adicionar testes unitários e de integração</li>
+</ol>
+
+<div class="connection-flow" style="margin-top: 40px;">
+    <h3>📞 Suporte</h3>
+    <p>Para dúvidas específicas sobre implementação:</p>
+    <ul>
+        <li><strong>Drizzle ORM:</strong> orm.drizzle.team</li>
+        <li><strong>Supabase:</strong> supabase.com/docs</li>
+        <li><strong>React Query:</strong> tanstack.com/query</li>
+        <li><strong>Tailwind CSS:</strong> tailwindcss.com/docs</li>
+    </ul>
+</div>
+
+<div style="text-align: center; margin-top: 50px; padding-top: 30px; border-top: 2px solid #e5e7eb; color: #666;">
+    <p><strong>MFITpersonal</strong> - Sistema de Gestão Fitness</p>
+    <p>Documentação Técnica - Versão 1.0</p>
+</div>
+
+</body>
+</html>
