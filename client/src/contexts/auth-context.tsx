@@ -22,33 +22,70 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check for stored user session
-    const storedUser = localStorage.getItem('mfit_user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    // Check for stored user session with error handling
+    try {
+      const storedUser = localStorage.getItem('mfit_user');
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        // Validate user object structure
+        if (parsedUser && typeof parsedUser === 'object' && parsedUser.id && parsedUser.email) {
+          setUser(parsedUser);
+        } else {
+          console.warn('Invalid user data in localStorage, clearing...');
+          localStorage.removeItem('mfit_user');
+        }
+      }
+    } catch (error) {
+      console.error('Error loading user from localStorage:', error);
+      localStorage.removeItem('mfit_user');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, []);
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      // Import here to avoid circular dependency
+      console.log('🔐 AuthContext: Iniciando processo de login para:', email);
+      
+      // Use Supabase Auth for secure login
       const { loginUser } = await import('@/lib/supabase');
       const { user: loggedInUser, error } = await loginUser(email, password);
       
+      console.log('📊 AuthContext: Resultado do loginUser:', { 
+        hasUser: !!loggedInUser, 
+        hasError: !!error, 
+        errorMessage: error 
+      });
+      
       if (error) {
+        console.error('❌ AuthContext: Erro retornado pelo loginUser:', error);
         setIsLoading(false);
         return { success: false, error };
       }
 
-      setUser(loggedInUser);
-      localStorage.setItem('mfit_user', JSON.stringify(loggedInUser));
+      if (loggedInUser) {
+        console.log('✅ AuthContext: Login bem-sucedido, salvando usuário:', {
+          id: loggedInUser.id,
+          email: loggedInUser.email,
+          role: loggedInUser.role
+        });
+        setUser(loggedInUser);
+        localStorage.setItem('mfit_user', JSON.stringify(loggedInUser));
+        setIsLoading(false);
+        return { success: true };
+      }
+
+      console.error('❌ AuthContext: Usuário não retornado pelo loginUser');
       setIsLoading(false);
-      return { success: true };
+      return { success: false, error: 'Falha na autenticação: usuário não encontrado' };
     } catch (error) {
+      console.error('❌ AuthContext: Erro fatal durante login:', error);
       setIsLoading(false);
-      return { success: false, error: 'Login failed' };
+      return { 
+        success: false, 
+        error: `Erro interno: ${error instanceof Error ? error.message : 'Erro desconhecido'}` 
+      };
     }
   };
 

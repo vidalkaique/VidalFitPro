@@ -4,6 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { StudentModal } from '@/components/modals/student-modal';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { userService } from '@/services/supabase-api';
+import { toast } from 'sonner';
 import { 
   Plus, 
   Search, 
@@ -12,41 +16,106 @@ import {
   Edit, 
   Trash2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  RefreshCw,
+  Users
 } from 'lucide-react';
 
 export function StudentsSection() {
   const [showStudentModal, setShowStudentModal] = useState(false);
-  
-  const students = [
-    {
-      id: 1,
-      name: 'João Silva',
-      email: 'joao@email.com',
-      initials: 'JS',
-      status: 'active',
-      plan: 'Premium',
-      lastWorkout: 'Ontem'
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const queryClient = useQueryClient();
+
+  // Query para carregar estudantes
+  const {
+    data: students = [],
+    isLoading,
+    error,
+    refetch
+  } = useQuery({
+    queryKey: ['students', searchTerm, statusFilter],
+    queryFn: async () => {
+      console.log('👥 Carregando estudantes do Supabase...');
+      
+      try {
+        const response = await userService.getStudents({
+          search: searchTerm || undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          limit: 50
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar estudantes');
+        }
+        
+        console.log('✅ Estudantes carregados:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar estudantes:', error);
+        throw error;
+      }
     },
-    {
-      id: 2,
-      name: 'Ana Costa',
-      email: 'ana@email.com',
-      initials: 'AC',
-      status: 'pending',
-      plan: 'Básico',
-      lastWorkout: '3 dias atrás'
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    retry: 3
+  });
+
+  // Mutation para deletar estudante
+  const deleteStudentMutation = useMutation({
+    mutationFn: async (studentId: number) => {
+      console.log('🗑️ Deletando estudante:', studentId);
+      
+      const response = await userService.deleteStudent(studentId);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao deletar estudante');
+      }
+      
+      return response.data;
     },
-    {
-      id: 3,
-      name: 'Carlos Mendes',
-      email: 'carlos@email.com',
-      initials: 'CM',
-      status: 'active',
-      plan: 'VIP',
-      lastWorkout: 'Hoje'
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      toast.success('Estudante removido com sucesso!');
+    },
+    onError: (error: any) => {
+      console.error('❌ Erro ao deletar estudante:', error);
+      toast.error(error.message || 'Erro ao remover estudante');
     }
-  ];
+  });
+
+  // Mutation para atualizar status
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ studentId, status }: { studentId: number; status: string }) => {
+      const response = await userService.updateStudentStatus(studentId, status);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao atualizar status');
+      }
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      toast.success('Status atualizado com sucesso!');
+    },
+    onError: (error: any) => {
+      console.error('❌ Erro ao atualizar status:', error);
+      toast.error(error.message || 'Erro ao atualizar status');
+    }
+  });
+
+  const handleDeleteStudent = async (studentId: number, studentName: string) => {
+    if (!confirm(`Tem certeza que deseja remover ${studentName}? Esta ação não pode ser desfeita.`)) {
+      return;
+    }
+    
+    deleteStudentMutation.mutate(studentId);
+  };
+
+  const handleUpdateStatus = (studentId: number, newStatus: string) => {
+    updateStatusMutation.mutate({ studentId, status: newStatus });
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -60,6 +129,26 @@ export function StudentsSection() {
         return <Badge variant="secondary">{status}</Badge>;
     }
   };
+
+  const getInitials = (name: string) => {
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const filteredStudents = students.filter(student => {
+    const matchesSearch = !searchTerm || 
+      student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      student.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || student.userType === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <LoadingSpinner text="Carregando estudantes..." />
+      </div>
+    );
+  }
 
   return (
     <div>

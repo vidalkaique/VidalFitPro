@@ -10,8 +10,10 @@ import {
   TrendingUp, 
   Clock, 
   MessageCircle,
-  Play 
+  Play,
+  User
 } from 'lucide-react';
+import { Link } from 'wouter';
 
 export default function StudentDashboard() {
   const { user, logout } = useAuth();
@@ -28,11 +30,22 @@ export default function StudentDashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <span className="text-gray-600">{user?.username}</span>
+              <Link href="/profile">
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  className="text-gray-500 hover:text-gray-700"
+                  title="Meu Perfil"
+                >
+                  <User className="w-5 h-5" />
+                </Button>
+              </Link>
               <Button 
                 variant="ghost" 
                 size="icon"
                 onClick={logout}
                 className="text-gray-500 hover:text-gray-700"
+                title="Sair"
               >
                 <LogOut className="w-5 h-5" />
               </Button>

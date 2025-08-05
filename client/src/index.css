@@ -66,14 +66,22 @@
 }
 
 @layer utilities {
+  /* Efeitos visuais */
   .glass-effect {
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
   }
 
   .btn-gradient {
     background: linear-gradient(135deg, hsl(207, 90%, 54%) 0%, hsl(166, 94%, 38%) 100%);
+    transition: all 0.3s ease;
+  }
+
+  .btn-gradient:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(52, 144, 220, 0.4);
   }
 
   .chart-placeholder {
@@ -83,5 +91,179 @@
                 linear-gradient(-45deg, transparent 75%, hsl(214, 100%, 97%) 75%);
     background-size: 20px 20px;
     background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  }
+
+  /* Sombras consistentes */
+  .shadow-card {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+  }
+
+  .shadow-card-hover {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.3s ease;
+  }
+
+  .shadow-card-hover:hover {
+    box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .shadow-elevated {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Gradientes para diferentes seções */
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(207, 90%, 54%) 0%, hsl(207, 90%, 64%) 100%);
+  }
+
+  .gradient-secondary {
+    background: linear-gradient(135deg, hsl(166, 94%, 38%) 0%, hsl(166, 94%, 48%) 100%);
+  }
+
+  .gradient-success {
+    background: linear-gradient(135deg, hsl(158, 64%, 52%) 0%, hsl(158, 64%, 62%) 100%);
+  }
+
+  .gradient-warning {
+    background: linear-gradient(135deg, hsl(42, 96%, 59%) 0%, hsl(42, 96%, 69%) 100%);
+  }
+
+  .gradient-subtle {
+    background: linear-gradient(135deg, hsl(214, 100%, 97%) 0%, hsl(220, 100%, 98%) 100%);
+  }
+
+  /* Melhorias de responsividade */
+  .container-responsive {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .grid-responsive {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6;
+  }
+
+  .grid-auto {
+    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-fr;
+  }
+
+  /* Estados visuais melhorados */
+  .interactive {
+    @apply transition-all duration-200 ease-in-out;
+  }
+
+  .interactive:hover {
+    @apply transform scale-[1.02];
+  }
+
+  .interactive:active {
+    @apply transform scale-[0.98];
+  }
+
+  /* Indicadores de loading */
+  .loading-skeleton {
+    @apply animate-pulse bg-gray-200 rounded;
+  }
+
+  .loading-shimmer {
+    background: linear-gradient(90deg, 
+      rgba(255, 255, 255, 0) 0%, 
+      rgba(255, 255, 255, 0.8) 50%, 
+      rgba(255, 255, 255, 0) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* Melhorias de acessibilidade */
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Estados de erro e sucesso */
+  .state-success {
+    @apply bg-green-50 border-green-200 text-green-800;
+  }
+
+  .state-warning {
+    @apply bg-yellow-50 border-yellow-200 text-yellow-800;
+  }
+
+  .state-error {
+    @apply bg-red-50 border-red-200 text-red-800;
+  }
+
+  .state-info {
+    @apply bg-blue-50 border-blue-200 text-blue-800;
+  }
+
+  /* Melhorias de tipografia */
+  .text-gradient {
+    background: linear-gradient(135deg, hsl(207, 90%, 54%) 0%, hsl(166, 94%, 38%) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Scrollbar personalizada */
+  .scrollbar-custom {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(207, 90%, 54%) hsl(214, 100%, 97%);
+  }
+
+  .scrollbar-custom::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-custom::-webkit-scrollbar-track {
+    background: hsl(214, 100%, 97%);
+    border-radius: 4px;
+  }
+
+  .scrollbar-custom::-webkit-scrollbar-thumb {
+    background: hsl(207, 90%, 54%);
+    border-radius: 4px;
+  }
+
+  .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+    background: hsl(207, 90%, 64%);
+  }
+
+  /* Layout helpers */
+  .safe-area {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* Print styles */
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    
+    .print-break {
+      page-break-before: always;
+    }
   }
 }

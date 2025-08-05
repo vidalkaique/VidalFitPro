@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { messageService, notificationService } from '@/services/supabase-api';
+import { toast } from 'sonner';
 import { 
   Plus, 
   Search, 
@@ -15,109 +19,221 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  Trash2
+  Trash2,
+  RefreshCw,
+  MoreVertical
 } from 'lucide-react';
 
 export function CommunicationSection() {
   const [activeTab, setActiveTab] = useState('messages');
-  const [selectedConversation, setSelectedConversation] = useState(1);
+  const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
+  const [messageText, setMessageText] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const queryClient = useQueryClient();
 
-  const conversations = [
-    {
-      id: 1,
-      student: 'João Silva',
-      lastMessage: 'Oi professor, tenho dúvida sobre o exercício...',
-      timestamp: '10:30',
-      unread: 2,
-      avatar: 'JS'
+  // Query para lista de conversas
+  const {
+    data: conversations = [],
+    isLoading: conversationsLoading,
+    error: conversationsError,
+    refetch: refetchConversations
+  } = useQuery({
+    queryKey: ['conversations', searchTerm],
+    queryFn: async () => {
+      console.log('💬 Carregando conversas do Supabase...');
+      
+      try {
+        const response = await messageService.getConversations({
+          search: searchTerm || undefined,
+          limit: 50
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar conversas');
+        }
+        
+        console.log('✅ Conversas carregadas:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar conversas:', error);
+        throw error;
+      }
     },
-    {
-      id: 2,
-      student: 'Ana Costa',
-      lastMessage: 'Obrigada pelo plano personalizado!',
-      timestamp: 'Ontem',
-      unread: 0,
-      avatar: 'AC'
+    staleTime: 1000 * 60 * 2, // 2 minutos
+    retry: 3,
+    enabled: activeTab === 'messages'
+  });
+
+  // Query para mensagens da conversa selecionada
+  const {
+    data: messages = [],
+    isLoading: messagesLoading,
+    error: messagesError,
+    refetch: refetchMessages
+  } = useQuery({
+    queryKey: ['messages', selectedConversation],
+    queryFn: async () => {
+      if (!selectedConversation) return [];
+      
+      console.log('📬 Carregando mensagens da conversa:', selectedConversation);
+      
+      try {
+        const response = await messageService.getMessages(selectedConversation, {
+          limit: 100,
+          orderBy: 'createdAt:asc'
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar mensagens');
+        }
+        
+        console.log('✅ Mensagens carregadas:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar mensagens:', error);
+        throw error;
+      }
     },
-    {
-      id: 3,
-      student: 'Carlos Mendes',
-      lastMessage: 'Posso trocar o horário da sessão?',
-      timestamp: '2 dias',
-      unread: 1,
-      avatar: 'CM'
+    staleTime: 1000 * 30, // 30 segundos (mensagens precisam estar atualizadas)
+    retry: 3,
+    enabled: !!selectedConversation && activeTab === 'messages'
+  });
+
+  // Query para notificações
+  const {
+    data: notifications = [],
+    isLoading: notificationsLoading,
+    error: notificationsError,
+    refetch: refetchNotifications
+  } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: async () => {
+      console.log('🔔 Carregando notificações do Supabase...');
+      
+      try {
+        const response = await notificationService.getNotifications({
+          limit: 50,
+          orderBy: 'createdAt:desc'
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar notificações');
+        }
+        
+        console.log('✅ Notificações carregadas:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar notificações:', error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 1, // 1 minuto
+    retry: 3,
+    enabled: activeTab === 'notifications'
+  });
+
+  // Mutation para enviar mensagem
+  const sendMessageMutation = useMutation({
+    mutationFn: async ({ conversationId, content }: { conversationId: number; content: string }) => {
+      console.log('📤 Enviando mensagem...');
+      
+      const response = await messageService.sendMessage(conversationId, {
+        content: content.trim(),
+        type: 'text'
+      });
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao enviar mensagem');
+      }
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['messages', selectedConversation] });
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      setMessageText('');
+      toast.success('Mensagem enviada!');
+    },
+    onError: (error: any) => {
+      console.error('❌ Erro ao enviar mensagem:', error);
+      toast.error(error.message || 'Erro ao enviar mensagem');
     }
-  ];
+  });
 
-  const messages = [
-    {
-      id: 1,
-      sender: 'student',
-      content: 'Oi professor, tenho dúvida sobre o exercício de supino. Como posso melhorar minha postura?',
-      timestamp: '10:25',
-      status: 'read'
+  // Mutation para marcar notificação como lida
+  const markNotificationReadMutation = useMutation({
+    mutationFn: async (notificationId: number) => {
+      const response = await notificationService.markAsRead(notificationId);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao marcar notificação como lida');
+      }
+      
+      return response.data;
     },
-    {
-      id: 2,
-      sender: 'trainer',
-      content: 'Oi João! Vou te explicar os pontos principais: mantenha os ombros retraídos, peito empinado e os pés bem apoiados no chão.',
-      timestamp: '10:28',
-      status: 'read'
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
-    {
-      id: 3,
-      sender: 'student',
-      content: 'Entendi! E sobre a respiração?',
-      timestamp: '10:30',
-      status: 'unread'
+    onError: (error: any) => {
+      console.error('❌ Erro ao marcar notificação:', error);
+      toast.error(error.message || 'Erro ao atualizar notificação');
     }
-  ];
+  });
 
-  const notifications = [
-    {
-      id: 1,
-      type: 'workout_reminder',
-      title: 'Lembrete de Treino',
-      message: 'João Silva tem treino agendado para hoje às 14:00',
-      timestamp: '08:00',
-      status: 'unread'
-    },
-    {
-      id: 2,
-      type: 'new_student',
-      title: 'Novo Aluno',
-      message: 'Maria Santos se cadastrou e aguarda aprovação',
-      timestamp: 'Ontem',
-      status: 'read'
-    },
-    {
-      id: 3,
-      type: 'payment',
-      title: 'Pagamento Recebido',
-      message: 'Ana Costa pagou a mensalidade de janeiro',
-      timestamp: '2 dias',
-      status: 'read'
+  // Auto-selecionar primeira conversa se nenhuma estiver selecionada
+  useEffect(() => {
+    if (conversations.length > 0 && !selectedConversation) {
+      setSelectedConversation(conversations[0].id);
     }
-  ];
-
-  const tabs = [
-    { id: 'messages', label: 'Mensagens', icon: MessageCircle },
-    { id: 'notifications', label: 'Notificações', icon: Bell },
-    { id: 'templates', label: 'Templates', icon: Mail }
-  ];
+  }, [conversations, selectedConversation]);
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'workout_reminder':
-        return <Clock className="w-5 h-5 text-blue-500" />;
-      case 'new_student':
-        return <Users className="w-5 h-5 text-green-500" />;
-      case 'payment':
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
+        return <Clock className="w-4 h-4" />;
+      case 'payment_due':
+        return <AlertCircle className="w-4 h-4" />;
+      case 'new_message':
+        return <MessageCircle className="w-4 h-4" />;
+      case 'goal_achieved':
+        return <CheckCircle className="w-4 h-4" />;
       default:
-        return <AlertCircle className="w-5 h-5 text-gray-500" />;
+        return <Bell className="w-4 h-4" />;
     }
   };
+
+  const getInitials = (name: string) => {
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInHours = Math.abs(now.getTime() - date.getTime()) / (1000 * 60 * 60);
+    
+    if (diffInHours < 24) {
+      return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    } else if (diffInHours < 48) {
+      return 'Ontem';
+    } else {
+      return `${Math.floor(diffInHours / 24)} dias`;
+    }
+  };
+
+  const filteredConversations = conversations.filter(conv => 
+    !searchTerm || 
+    conv.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    conv.lastMessage?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if ((conversationsLoading && activeTab === 'messages') || 
+      (notificationsLoading && activeTab === 'notifications')) {
+    return (
+      <div className="space-y-6">
+        <LoadingSpinner text={`Carregando ${activeTab === 'messages' ? 'mensagens' : 'notificações'}...`} />
+      </div>
+    );
+  }
 
   return (
     <div>

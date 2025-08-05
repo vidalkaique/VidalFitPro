@@ -3,6 +3,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { workoutService, exerciseService } from '@/services/supabase-api';
+import { toast } from 'sonner';
 import { 
   Plus, 
   Search, 
@@ -14,71 +18,188 @@ import {
   Dumbbell,
   Users,
   Calendar,
-  Clock
+  Clock,
+  RefreshCw,
+  Play,
+  Image,
+  Video
 } from 'lucide-react';
 
 export function WorkoutSection() {
   const [activeTab, setActiveTab] = useState('templates');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [difficultyFilter, setDifficultyFilter] = useState('all');
+  const queryClient = useQueryClient();
 
-  const workoutTemplates = [
-    {
-      id: 1,
-      name: 'Hipertrofia Peito/Tríceps',
-      exercises: 8,
-      duration: '45-60 min',
-      difficulty: 'Intermediário',
-      studentsUsing: 23,
-      lastUsed: 'Hoje'
+  // Query para templates de treino
+  const {
+    data: workoutTemplates = [],
+    isLoading: templatesLoading,
+    error: templatesError,
+    refetch: refetchTemplates
+  } = useQuery({
+    queryKey: ['workout-templates', searchTerm, difficultyFilter],
+    queryFn: async () => {
+      console.log('🏋️ Carregando templates de treino do Supabase...');
+      
+      try {
+        const response = await workoutService.getWorkoutPlans({
+          search: searchTerm || undefined,
+          difficulty: difficultyFilter !== 'all' ? difficultyFilter : undefined,
+          limit: 50
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar templates');
+        }
+        
+        console.log('✅ Templates carregados:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar templates:', error);
+        throw error;
+      }
     },
-    {
-      id: 2,
-      name: 'Força Pernas',
-      exercises: 6,
-      duration: '60-75 min',
-      difficulty: 'Avançado',
-      studentsUsing: 15,
-      lastUsed: 'Ontem'
-    },
-    {
-      id: 3,
-      name: 'Cardio HIIT',
-      exercises: 12,
-      duration: '30 min',
-      difficulty: 'Iniciante',
-      studentsUsing: 34,
-      lastUsed: '2 dias atrás'
-    }
-  ];
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    retry: 3,
+    enabled: activeTab === 'templates'
+  });
 
-  const exerciseLibrary = [
-    {
-      id: 1,
-      name: 'Supino Reto',
-      category: 'Peito',
-      equipment: 'Barra',
-      difficulty: 'Intermediário',
-      hasVideo: true,
-      hasImage: true
+  // Query para biblioteca de exercícios
+  const {
+    data: exerciseLibrary = [],
+    isLoading: exercisesLoading,
+    error: exercisesError,
+    refetch: refetchExercises
+  } = useQuery({
+    queryKey: ['exercises', searchTerm, categoryFilter],
+    queryFn: async () => {
+      console.log('💪 Carregando biblioteca de exercícios do Supabase...');
+      
+      try {
+        const response = await exerciseService.getExercises({
+          search: searchTerm || undefined,
+          category: categoryFilter !== 'all' ? categoryFilter : undefined,
+          limit: 100
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar exercícios');
+        }
+        
+        console.log('✅ Exercícios carregados:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar exercícios:', error);
+        throw error;
+      }
     },
-    {
-      id: 2,
-      name: 'Agachamento Livre',
-      category: 'Pernas',
-      equipment: 'Barra',
-      difficulty: 'Avançado',
-      hasVideo: true,
-      hasImage: true
+    staleTime: 1000 * 60 * 10, // 10 minutos (exercícios mudam menos)
+    retry: 3,
+    enabled: activeTab === 'exercises'
+  });
+
+  // Mutation para clonar template
+  const cloneTemplateMutation = useMutation({
+    mutationFn: async (templateId: number) => {
+      console.log('📋 Clonando template:', templateId);
+      
+      const response = await workoutService.cloneWorkoutPlan(templateId);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao clonar template');
+      }
+      
+      return response.data;
     },
-    {
-      id: 3,
-      name: 'Flexão de Braço',
-      category: 'Peito',
-      equipment: 'Peso Corporal',
-      difficulty: 'Iniciante',
-      hasVideo: false,
-      hasImage: true
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['workout-templates'] });
+      toast.success('Template clonado com sucesso!');
+    },
+    onError: (error: any) => {
+      console.error('❌ Erro ao clonar template:', error);
+      toast.error(error.message || 'Erro ao clonar template');
     }
-  ];
+  });
+
+  // Mutation para deletar template
+  const deleteTemplateMutation = useMutation({
+    mutationFn: async (templateId: number) => {
+      console.log('🗑️ Deletando template:', templateId);
+      
+      const response = await workoutService.deleteWorkoutPlan(templateId);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao deletar template');
+      }
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['workout-templates'] });
+      toast.success('Template removido com sucesso!');
+    },
+    onError: (error: any) => {
+      console.error('❌ Erro ao deletar template:', error);
+      toast.error(error.message || 'Erro ao remover template');
+    }
+  });
+
+  const handleCloneTemplate = (templateId: number) => {
+    cloneTemplateMutation.mutate(templateId);
+  };
+
+  const handleDeleteTemplate = async (templateId: number, templateName: string) => {
+    if (!confirm(`Tem certeza que deseja remover o template "${templateName}"? Esta ação não pode ser desfeita.`)) {
+      return;
+    }
+    
+    deleteTemplateMutation.mutate(templateId);
+  };
+
+  const getDifficultyBadge = (difficulty: string) => {
+    switch (difficulty) {
+      case 'beginner':
+      case 'Iniciante':
+        return <Badge className="bg-green-100 text-green-800">Iniciante</Badge>;
+      case 'intermediate':
+      case 'Intermediário':
+        return <Badge className="bg-yellow-100 text-yellow-800">Intermediário</Badge>;
+      case 'advanced':
+      case 'Avançado':
+        return <Badge className="bg-red-100 text-red-800">Avançado</Badge>;
+      default:
+        return <Badge variant="secondary">{difficulty}</Badge>;
+    }
+  };
+
+  const getCategoryBadge = (category: string) => {
+    const colors = {
+      'Peito': 'bg-blue-100 text-blue-800',
+      'Costas': 'bg-purple-100 text-purple-800',
+      'Pernas': 'bg-orange-100 text-orange-800',
+      'Ombros': 'bg-teal-100 text-teal-800',
+      'Braços': 'bg-pink-100 text-pink-800',
+      'Core': 'bg-indigo-100 text-indigo-800',
+      'Cardio': 'bg-red-100 text-red-800'
+    };
+    
+    return (
+      <Badge className={colors[category as keyof typeof colors] || 'bg-gray-100 text-gray-800'}>
+        {category}
+      </Badge>
+    );
+  };
+
+  const formatDuration = (minutes: number) => {
+    if (minutes < 60) {
+      return `${minutes} min`;
+    }
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}min` : `${hours}h`;
+  };
 
   const tabs = [
     { id: 'templates', label: 'Templates de Treino', icon: Dumbbell },
@@ -86,18 +207,13 @@ export function WorkoutSection() {
     { id: 'analytics', label: 'Analytics de Treino', icon: Calendar }
   ];
 
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty.toLowerCase()) {
-      case 'iniciante':
-        return 'bg-green-100 text-green-800';
-      case 'intermediário':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'avançado':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+  if ((templatesLoading && activeTab === 'templates') || (exercisesLoading && activeTab === 'exercises')) {
+    return (
+      <div className="space-y-6">
+        <LoadingSpinner text={`Carregando ${activeTab === 'templates' ? 'templates' : 'exercícios'}...`} />
+      </div>
+    );
+  }
 
   return (
     <div>

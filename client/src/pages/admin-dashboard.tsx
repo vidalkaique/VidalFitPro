@@ -8,7 +8,8 @@ import { CommunicationSection } from '@/components/admin/communication-section';
 import { AnalyticsSection } from '@/components/admin/analytics-section';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
-import { Menu, Bell, LogOut } from 'lucide-react';
+import { Menu, Bell, LogOut, User } from 'lucide-react';
+import { Link } from 'wouter';
 
 export default function AdminDashboard() {
   const [activeSection, setActiveSection] = useState('overview');
@@ -95,11 +96,22 @@ export default function AdminDashboard() {
                 </Button>
                 <div className="flex items-center space-x-3">
                   <span className="text-gray-600">{user?.username}</span>
+                  <Link href="/profile">
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="text-gray-500 hover:text-gray-700"
+                      title="Meu Perfil"
+                    >
+                      <User className="w-5 h-5" />
+                    </Button>
+                  </Link>
                   <Button 
                     variant="ghost" 
                     size="icon"
                     onClick={logout}
                     className="text-gray-500 hover:text-gray-700"
+                    title="Sair"
                   >
                     <LogOut className="w-5 h-5" />
                   </Button>

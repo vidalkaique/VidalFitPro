@@ -16,6 +16,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, updates: Partial<Pick<User, 'username' | 'email' | 'updatedAt'>>): Promise<User>;
   authenticateUser(email: string, password: string): Promise<User | null>;
   getUsers(filters?: { role?: string; registrationStatus?: string }): Promise<User[]>;
 
@@ -59,6 +60,7 @@ export class MemStorage implements IStorage {
     // Sample trainer
     const trainer: User = {
       id: this.userIdCounter++,
+      userId: null,
       username: "Prof. Maria Santos",
       email: "maria@mfit.com",
       passwordHash: "123456", // In real app, this would be hashed
@@ -74,6 +76,7 @@ export class MemStorage implements IStorage {
     const students: User[] = [
       {
         id: this.userIdCounter++,
+        userId: null,
         username: "João Silva",
         email: "joao@email.com",
         passwordHash: "123456",
@@ -85,6 +88,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: this.userIdCounter++,
+        userId: null,
         username: "Ana Costa",
         email: "ana@email.com",
         passwordHash: "123456",
@@ -112,6 +116,7 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const user: User = {
       id: this.userIdCounter++,
+      userId: null,
       username: insertUser.username,
       email: insertUser.email,
       passwordHash: insertUser.passwordHash,
@@ -145,6 +150,22 @@ export class MemStorage implements IStorage {
     }
 
     return users;
+  }
+
+  async updateUser(id: number, updates: Partial<Pick<User, 'username' | 'email' | 'updatedAt'>>): Promise<User> {
+    const user = this.users.get(id);
+    if (!user) {
+      throw new Error(`User with id ${id} not found`);
+    }
+
+    const updatedUser: User = {
+      ...user,
+      ...updates,
+      updatedAt: new Date()
+    };
+
+    this.users.set(id, updatedUser);
+    return updatedUser;
   }
 
   async getProgressTrackings(studentId: number): Promise<ProgressTracking[]> {

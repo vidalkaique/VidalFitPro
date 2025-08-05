@@ -1,6 +1,11 @@
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useQuery } from '@tanstack/react-query';
+import { analyticsService } from '@/services/supabase-api';
+import { toast } from 'sonner';
 import { 
   TrendingUp, 
   Users, 
@@ -11,73 +16,140 @@ import {
   Calendar,
   BarChart3,
   Download,
-  Filter
+  Filter,
+  RefreshCw,
+  TrendingDown,
+  Minus
 } from 'lucide-react';
 
 export function AnalyticsSection() {
-  const performanceMetrics = [
-    {
-      title: 'Taxa de Retenção',
-      value: '89%',
-      change: '+3% este mês',
-      trend: 'up',
-      icon: Users,
-      color: 'bg-primary'
-    },
-    {
-      title: 'Engajamento Médio',
-      value: '4.2/5',
-      change: '+0.3 este mês',
-      trend: 'up',
-      icon: Activity,
-      color: 'bg-secondary'
-    },
-    {
-      title: 'Sessões Concluídas',
-      value: '94%',
-      change: '+2% este mês',
-      trend: 'up',
-      icon: Target,
-      color: 'bg-success'
-    },
-    {
-      title: 'Tempo Médio/Sessão',
-      value: '52min',
-      change: '+5min este mês',
-      trend: 'up',
-      icon: Clock,
-      color: 'bg-warning'
-    }
-  ];
+  const [dateRange, setDateRange] = useState('30d'); // 7d, 30d, 90d, 1y
+  const [metricType, setMetricType] = useState('all');
 
-  const topPerformers = [
-    {
-      name: 'João Silva',
-      sessions: 28,
-      completion: 96,
-      improvement: '+15%'
+  // Query para métricas de performance
+  const {
+    data: performanceMetrics = [],
+    isLoading: metricsLoading,
+    error: metricsError,
+    refetch: refetchMetrics
+  } = useQuery({
+    queryKey: ['performance-metrics', dateRange],
+    queryFn: async () => {
+      console.log('📊 Carregando métricas de performance do Supabase...');
+      
+      try {
+        const response = await analyticsService.getPerformanceMetrics({ 
+          dateRange,
+          includeComparison: true 
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar métricas');
+        }
+        
+        console.log('✅ Métricas carregadas:', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('❌ Erro ao carregar métricas:', error);
+        throw error;
+      }
     },
-    {
-      name: 'Ana Costa',
-      sessions: 24,
-      completion: 94,
-      improvement: '+12%'
-    },
-    {
-      name: 'Carlos Mendes',
-      sessions: 26,
-      completion: 92,
-      improvement: '+8%'
-    }
-  ];
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    retry: 3
+  });
 
-  const popularExercises = [
-    { name: 'Supino Reto', usage: 85, trend: 'up' },
-    { name: 'Agachamento', usage: 78, trend: 'up' },
-    { name: 'Levantamento Terra', usage: 72, trend: 'down' },
-    { name: 'Flexão', usage: 68, trend: 'up' },
-    { name: 'Remada', usage: 65, trend: 'stable' }
-  ];
+  // Query para top performers
+  const {
+    data: topPerformers = [],
+    isLoading: performersLoading,
+    error: performersError
+  } = useQuery({
+    queryKey: ['top-performers', dateRange],
+    queryFn: async () => {
+      console.log('🏆 Carregando top performers do Supabase...');
+      
+      try {
+        const response = await analyticsService.getTopPerformers({ 
+          dateRange,
+          limit: 10 
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar top performers');
+        }
+        
+        console.log('✅ Top performers carregados:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar top performers:', error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 10, // 10 minutos
+    retry: 3
+  });
+
+  // Query para exercícios populares
+  const {
+    data: popularExercises = [],
+    isLoading: exercisesLoading,
+    error: exercisesError
+  } = useQuery({
+    queryKey: ['popular-exercises', dateRange],
+    queryFn: async () => {
+      console.log('💪 Carregando exercícios populares do Supabase...');
+      
+      try {
+        const response = await analyticsService.getPopularExercises({ 
+          dateRange,
+          limit: 15 
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar exercícios populares');
+        }
+        
+        console.log('✅ Exercícios populares carregados:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar exercícios populares:', error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 15, // 15 minutos
+    retry: 3
+  });
+
+  // Query para dados de trend/gráficos
+  const {
+    data: trendData,
+    isLoading: trendLoading,
+    error: trendError
+  } = useQuery({
+    queryKey: ['analytics-trends', dateRange, metricType],
+    queryFn: async () => {
+      console.log('📈 Carregando dados de tendência do Supabase...');
+      
+      try {
+        const response = await analyticsService.getTrendData({ 
+          dateRange,
+          metricType: metricType !== 'all' ? metricType : undefined 
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar dados de tendência');
+        }
+        
+        console.log('✅ Dados de tendência carregados:', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('❌ Erro ao carregar dados de tendência:', error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 10, // 10 minutos
+    retry: 3
+  });
 
   const monthlyGoals = [
     { student: 'João Silva', goal: 'Perder 5kg', progress: 80, status: 'on_track' },
@@ -89,13 +161,64 @@ export function AnalyticsSection() {
   const getTrendIcon = (trend: string) => {
     switch (trend) {
       case 'up':
-        return <TrendingUp className="w-4 h-4 text-green-500" />;
+        return <TrendingUp className="w-4 h-4 text-green-600" />;
       case 'down':
-        return <TrendingUp className="w-4 h-4 text-red-500 rotate-180" />;
+        return <TrendingDown className="w-4 h-4 text-red-600" />;
+      case 'stable':
+        return <Minus className="w-4 h-4 text-gray-500" />;
       default:
         return <div className="w-4 h-4 bg-gray-400 rounded-full" />;
     }
   };
+
+  const formatMetricValue = (metric: any) => {
+    if (!metric) return '-';
+    
+    switch (metric.type) {
+      case 'percentage':
+        return `${metric.value}%`;
+      case 'rating':
+        return `${metric.value}/5`;
+      case 'duration':
+        return `${metric.value}min`;
+      case 'count':
+        return metric.value.toLocaleString('pt-BR');
+      default:
+        return metric.value?.toString() || '-';
+    }
+  };
+
+  const formatChange = (change: any) => {
+    if (!change) return 'Sem dados';
+    
+    const prefix = change.value > 0 ? '+' : '';
+    const suffix = change.type === 'percentage' ? '%' : 
+                   change.type === 'duration' ? 'min' : '';
+    
+    return `${prefix}${change.value}${suffix} este período`;
+  };
+
+  const getDateRangeLabel = (range: string) => {
+    switch (range) {
+      case '7d': return 'Últimos 7 dias';
+      case '30d': return 'Últimos 30 dias';
+      case '90d': return 'Últimos 90 dias';
+      case '1y': return 'Último ano';
+      default: return range;
+    }
+  };
+
+  if (metricsLoading || performersLoading || exercisesLoading) {
+    return (
+      <div className="space-y-6">
+        <LoadingSpinner text="Carregando analytics..." />
+      </div>
+    );
+  }
+
+  if (metricsError || performersError || exercisesError) {
+    toast.error('Erro ao carregar dados de analytics');
+  }
 
   const getGoalStatusBadge = (status: string) => {
     switch (status) {

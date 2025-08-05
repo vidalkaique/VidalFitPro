@@ -3,6 +3,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { financialService, analyticsService } from '@/services/supabase-api';
+import { toast } from 'sonner';
 import { 
   Plus, 
   Search, 
@@ -15,93 +19,194 @@ import {
   TrendingUp,
   Calendar,
   FileText,
-  AlertCircle
+  AlertCircle,
+  RefreshCw,
+  CheckCircle,
+  XCircle
 } from 'lucide-react';
 
 export function FinancialSection() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateRange, setDateRange] = useState('all');
+  const queryClient = useQueryClient();
 
-  const invoices = [
-    {
-      id: 1,
-      number: 'INV-2024-001',
-      student: 'João Silva',
-      amount: 150.00,
-      status: 'paid',
-      issueDate: '15/01/2024',
-      dueDate: '30/01/2024',
-      paymentDate: '28/01/2024'
+  // Query para dados financeiros do overview
+  const {
+    data: financialOverview,
+    isLoading: overviewLoading,
+    error: overviewError,
+    refetch: refetchOverview
+  } = useQuery({
+    queryKey: ['financial-overview'],
+    queryFn: async () => {
+      console.log('💰 Carregando overview financeiro do Supabase...');
+      
+      try {
+        const response = await financialService.getFinancialOverview();
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar overview financeiro');
+        }
+        
+        console.log('✅ Overview financeiro carregado:', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('❌ Erro ao carregar overview financeiro:', error);
+        throw error;
+      }
     },
-    {
-      id: 2,
-      number: 'INV-2024-002',
-      student: 'Ana Costa',
-      amount: 200.00,
-      status: 'pending',
-      issueDate: '20/01/2024',
-      dueDate: '05/02/2024',
-      paymentDate: null
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    retry: 3,
+    enabled: activeTab === 'overview'
+  });
+
+  // Query para faturas
+  const {
+    data: invoices = [],
+    isLoading: invoicesLoading,
+    error: invoicesError,
+    refetch: refetchInvoices
+  } = useQuery({
+    queryKey: ['invoices', searchTerm, statusFilter, dateRange],
+    queryFn: async () => {
+      console.log('📎 Carregando faturas do Supabase...');
+      
+      try {
+        const response = await financialService.getInvoices({
+          search: searchTerm || undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          dateRange: dateRange !== 'all' ? dateRange : undefined,
+          limit: 50
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar faturas');
+        }
+        
+        console.log('✅ Faturas carregadas:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar faturas:', error);
+        throw error;
+      }
     },
-    {
-      id: 3,
-      number: 'INV-2024-003',
-      student: 'Carlos Mendes',
-      amount: 300.00,
-      status: 'overdue',
-      issueDate: '10/01/2024',
-      dueDate: '25/01/2024',
-      paymentDate: null
+    staleTime: 1000 * 60 * 2, // 2 minutos
+    retry: 3,
+    enabled: activeTab === 'invoices'
+  });
+
+  // Query para assinaturas
+  const {
+    data: subscriptions = [],
+    isLoading: subscriptionsLoading,
+    error: subscriptionsError,
+    refetch: refetchSubscriptions
+  } = useQuery({
+    queryKey: ['subscriptions', searchTerm, statusFilter],
+    queryFn: async () => {
+      console.log('📋 Carregando assinaturas do Supabase...');
+      
+      try {
+        const response = await financialService.getSubscriptions({
+          search: searchTerm || undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+          limit: 50
+        });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar assinaturas');
+        }
+        
+        console.log('✅ Assinaturas carregadas:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar assinaturas:', error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    retry: 3,
+    enabled: activeTab === 'subscriptions'
+  });
+
+  // Mutation para atualizar status da fatura
+  const updateInvoiceStatusMutation = useMutation({
+    mutationFn: async ({ invoiceId, status }: { invoiceId: number; status: string }) => {
+      console.log('📋 Atualizando status da fatura:', invoiceId, status);
+      
+      const response = await financialService.updateInvoiceStatus(invoiceId, status);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao atualizar status da fatura');
+      }
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-overview'] });
+      toast.success('Status da fatura atualizado com sucesso!');
+    },
+    onError: (error: any) => {
+      console.error('❌ Erro ao atualizar status da fatura:', error);
+      toast.error(error.message || 'Erro ao atualizar status da fatura');
     }
-  ];
+  });
 
-  const subscriptions = [
-    {
-      id: 1,
-      student: 'João Silva',
-      plan: 'Premium',
-      amount: 150.00,
-      status: 'active',
-      nextBilling: '28/02/2024',
-      startDate: '28/01/2024'
+  // Mutation para cancelar assinatura
+  const cancelSubscriptionMutation = useMutation({
+    mutationFn: async (subscriptionId: number) => {
+      console.log('❌ Cancelando assinatura:', subscriptionId);
+      
+      const response = await financialService.cancelSubscription(subscriptionId);
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Erro ao cancelar assinatura');
+      }
+      
+      return response.data;
     },
-    {
-      id: 2,
-      student: 'Ana Costa',
-      plan: 'Básico',
-      amount: 100.00,
-      status: 'active',
-      nextBilling: '05/02/2024',
-      startDate: '05/01/2024'
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-overview'] });
+      toast.success('Assinatura cancelada com sucesso!');
     },
-    {
-      id: 3,
-      student: 'Carlos Mendes',
-      plan: 'VIP',
-      amount: 300.00,
-      status: 'cancelled',
-      nextBilling: null,
-      startDate: '10/12/2023'
+    onError: (error: any) => {
+      console.error('❌ Erro ao cancelar assinatura:', error);
+      toast.error(error.message || 'Erro ao cancelar assinatura');
     }
-  ];
+  });
 
-  const tabs = [
-    { id: 'overview', label: 'Visão Geral', icon: TrendingUp },
-    { id: 'invoices', label: 'Faturas', icon: FileText },
-    { id: 'subscriptions', label: 'Assinaturas', icon: CreditCard }
-  ];
+  const handleUpdateInvoiceStatus = (invoiceId: number, newStatus: string) => {
+    updateInvoiceStatusMutation.mutate({ invoiceId, status: newStatus });
+  };
+
+  const handleCancelSubscription = async (subscriptionId: number, studentName: string) => {
+    if (!confirm(`Tem certeza que deseja cancelar a assinatura de ${studentName}? Esta ação não pode ser desfeita.`)) {
+      return;
+    }
+    
+    cancelSubscriptionMutation.mutate(subscriptionId);
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'paid':
-        return <Badge className="bg-green-100 text-green-800">Paga</Badge>;
+        return <Badge className="bg-green-100 text-green-800">Pago</Badge>;
       case 'pending':
         return <Badge className="bg-yellow-100 text-yellow-800">Pendente</Badge>;
       case 'overdue':
-        return <Badge className="bg-red-100 text-red-800">Vencida</Badge>;
-      case 'active':
-        return <Badge className="bg-green-100 text-green-800">Ativa</Badge>;
+        return <Badge className="bg-red-100 text-red-800">Atrasado</Badge>;
       case 'cancelled':
-        return <Badge className="bg-gray-100 text-gray-800">Cancelada</Badge>;
+        return <Badge className="bg-gray-100 text-gray-800">Cancelado</Badge>;
+      case 'active':
+        return <Badge className="bg-green-100 text-green-800">Ativo</Badge>;
+      case 'inactive':
+        return <Badge className="bg-gray-100 text-gray-800">Inativo</Badge>;
+      case 'suspended':
+        return <Badge className="bg-orange-100 text-orange-800">Suspenso</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }

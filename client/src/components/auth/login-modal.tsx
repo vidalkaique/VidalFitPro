@@ -10,7 +10,7 @@ import { GraduationCap, Presentation, LogIn, X } from 'lucide-react';
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  userType: 'student' | 'trainer';
+  userType: 'student' | 'personal_trainer';
 }
 
 export function LoginModal({ isOpen, onClose, userType }: LoginModalProps) {

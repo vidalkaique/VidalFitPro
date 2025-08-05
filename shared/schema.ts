@@ -32,12 +32,13 @@ export const notificationTypeEnum = pgEnum("notification_type", [
 // Users table
 export const users = pgTable("users", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+  userId: varchar("user_id", { length: 255 }).unique(), // ID do Supabase Auth
   username: varchar("username", { length: 255 }).notNull().unique(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: varchar("password_hash", { length: 255 }).notNull(),
   role: userRoleEnum("role").notNull(),
   registrationStatus: registrationStatusEnum("registration_status").notNull(),
-  trainerId: integer("trainer_id").references(() => users.id),
+  trainerId: integer("trainer_id"), // Referência ao treinador (auto-referência removida para evitar erro de tipagem)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow()
 });

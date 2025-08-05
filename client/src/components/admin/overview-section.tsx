@@ -10,87 +10,163 @@ import {
   CalendarPlus,
   FileText,
   BarChart3,
-  Activity
+  Activity,
+  RefreshCw
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { analyticsService, userService } from '@/services/supabase-api';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { toast } from 'sonner';
 
 export function OverviewSection() {
-  const stats = [
-    {
-      title: 'Total de Alunos',
-      value: '247',
-      change: '+12% este mês',
-      icon: Users,
-      color: 'bg-primary'
+  // Query para estatísticas do dashboard
+  const {
+    data: dashboardStats,
+    isLoading: statsLoading,
+    error: statsError,
+    refetch: refetchStats
+  } = useQuery({
+    queryKey: ['dashboard-stats'],
+    queryFn: async () => {
+      console.log('📊 Carregando estatísticas do dashboard...');
+      
+      try {
+        const response = await analyticsService.getDashboardStats();
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar estatísticas');
+        }
+        
+        console.log('✅ Estatísticas carregadas:', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('❌ Erro ao carregar estatísticas:', error);
+        throw error;
+      }
     },
-    {
-      title: 'Sessões Mensais',
-      value: '1,843',
-      change: '+8% este mês',
-      icon: Calendar,
-      color: 'bg-secondary'
-    },
-    {
-      title: 'Receita Mensal',
-      value: 'R$ 32.450',
-      change: '+15% este mês',
-      icon: DollarSign,
-      color: 'bg-warning'
-    },
-    {
-      title: 'Taxa de Retenção',
-      value: '89%',
-      change: '+3% este mês',
-      icon: TrendingUp,
-      color: 'bg-success'
-    }
-  ];
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    retry: 3
+  });
 
-  const recentActivities = [
-    {
-      icon: UserPlus,
-      title: 'Novo aluno cadastrado',
-      description: 'Carlos Silva se registrou',
-      time: '2h atrás',
-      color: 'bg-primary'
+  // Query para atividades recentes
+  const {
+    data: recentActivities = [],
+    isLoading: activitiesLoading,
+    error: activitiesError
+  } = useQuery({
+    queryKey: ['recent-activities'],
+    queryFn: async () => {
+      console.log('🔄 Carregando atividades recentes...');
+      
+      try {
+        const response = await analyticsService.getRecentActivities({ limit: 10 });
+        
+        if (!response.success) {
+          throw new Error(response.error || 'Erro ao carregar atividades');
+        }
+        
+        console.log('✅ Atividades recentes carregadas:', response.data?.length);
+        return response.data || [];
+      } catch (error) {
+        console.error('❌ Erro ao carregar atividades:', error);
+        // Fallback para dados vazios em caso de erro
+        return [];
+      }
     },
-    {
-      icon: Calendar,
-      title: 'Agendamento realizado',
-      description: 'Ana Costa agendou avaliação',
-      time: '4h atrás',
-      color: 'bg-secondary'
-    },
-    {
-      icon: DollarSign,
-      title: 'Pagamento recebido',
-      description: 'João Silva - R$ 150,00',
-      time: '6h atrás',
-      color: 'bg-warning'
-    }
-  ];
+    staleTime: 1000 * 60 * 2, // 2 minutos
+    retry: 2
+  });
+
+  // Formatação das estatísticas
+  const formatStats = (stats: any) => {
+    if (!stats) return [];
+    
+    return [
+      {
+        title: 'Total de Alunos',
+        value: stats.totalStudents?.toString() || '0',
+        change: stats.studentsGrowth ? `${stats.studentsGrowth > 0 ? '+' : ''}${stats.studentsGrowth}% este mês` : 'Sem dados',
+        icon: Users,
+        color: 'bg-primary'
+      },
+      {
+        title: 'Sessões Mensais',
+        value: stats.monthlySessions?.toString() || '0',
+        change: stats.sessionsGrowth ? `${stats.sessionsGrowth > 0 ? '+' : ''}${stats.sessionsGrowth}% este mês` : 'Sem dados',
+        icon: Calendar,
+        color: 'bg-secondary'
+      },
+      {
+        title: 'Receita Mensal',
+        value: stats.monthlyRevenue ? `R$ ${stats.monthlyRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'R$ 0,00',
+        change: stats.revenueGrowth ? `${stats.revenueGrowth > 0 ? '+' : ''}${stats.revenueGrowth}% este mês` : 'Sem dados',
+        icon: DollarSign,
+        color: 'bg-warning'
+      },
+      {
+        title: 'Taxa de Retenção',
+        value: stats.retentionRate ? `${stats.retentionRate}%` : '0%',
+        change: stats.retentionGrowth ? `${stats.retentionGrowth > 0 ? '+' : ''}${stats.retentionGrowth}% este mês` : 'Sem dados',
+        icon: TrendingUp,
+        color: 'bg-success'
+      }
+    ];
+  };
+
+  const stats = formatStats(dashboardStats);
 
   const quickActions = [
     {
       icon: UserPlus,
       label: 'Novo Aluno',
-      color: 'bg-primary'
+      color: 'bg-primary',
+      action: () => {
+        // Navegar para página de cadastro de aluno
+        window.location.href = '/students/new';
+      }
     },
     {
       icon: Plus,
       label: 'Novo Treino',
-      color: 'bg-secondary'
+      color: 'bg-secondary',
+      action: () => {
+        // Navegar para página de criação de treino
+        window.location.href = '/workouts/new';
+      }
     },
     {
       icon: CalendarPlus,
       label: 'Agendar',
-      color: 'bg-warning'
+      color: 'bg-warning',
+      action: () => {
+        // Navegar para página de agendamento
+        window.location.href = '/appointments/new';
+      }
     },
     {
       icon: FileText,
       label: 'Nova Fatura',
-      color: 'bg-success'
+      color: 'bg-success',
+      action: () => {
+        // Navegar para página de faturamento
+        window.location.href = '/financial/invoices/new';
+      }
     }
   ];
+
+  // Loading state
+  if (statsLoading || activitiesLoading) {
+    return (
+      <div className="space-y-6">
+        <LoadingSpinner text="Carregando dados do dashboard..." />
+      </div>
+    );
+  }
+
+  // Error state com fallback
+  if (statsError) {
+    toast.error('Erro ao carregar dados do dashboard');
+  }
 
   return (
     <div>
@@ -141,65 +217,8 @@ export function OverviewSection() {
             <CardTitle>Crescimento de Alunos</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-64 bg-gradient-to-br from-green-50 to-green-100 rounded-xl flex items-center justify-center">
-              <div className="text-center text-gray-500">
-                <Activity className="w-12 h-12 mx-auto mb-2" />
-                <div className="font-medium">Gráfico de Crescimento</div>
-                <div className="text-sm">Integração com Chart.js</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Activity & Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Atividade Recente</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentActivities.map((activity, index) => {
-                const Icon = activity.icon;
-                return (
-                  <div key={index} className="flex items-start space-x-3">
-                    <div className={`w-8 h-8 ${activity.color} rounded-full flex items-center justify-center`}>
-                      <Icon className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-medium">{activity.title}</div>
-                      <div className="text-sm text-gray-600">{activity.description}</div>
-                      <div className="text-xs text-gray-400">{activity.time}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Ações Rápidas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-4">
-              {quickActions.map((action, index) => {
-                const Icon = action.icon;
-                return (
-                  <Button
-                    key={index}
-                    variant="outline"
-                    className={`p-6 h-auto flex-col space-y-2 ${action.color} bg-opacity-10 hover:bg-opacity-20 border-0`}
-                  >
-                    <Icon className={`w-8 h-8 ${action.color.replace('bg-', 'text-')}`} />
-                    <span className="text-sm font-medium">{action.label}</span>
-                  </Button>
-                );
-              })}
+            <div className="text-center text-muted-foreground py-8">
+              Gráfico de crescimento em desenvolvimento...
             </div>
           </CardContent>
         </Card>
